@@ -1,0 +1,9 @@
+-- CreateTable
+CREATE TABLE "WalkIn" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "count" INTEGER NOT NULL DEFAULT 1,
+    "amount" REAL NOT NULL,
+    "paymentMethod" TEXT NOT NULL DEFAULT 'cash',
+    "notes" TEXT,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

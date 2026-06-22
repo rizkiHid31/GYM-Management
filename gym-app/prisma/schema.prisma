@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Admin {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+}
+
+model Member {
+  id          Int      @id @default(autoincrement())
+  name        String
+  phone       String?
+  email       String?
+  address     String?
+  photoUrl    String?
+  notes       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  memberships MemberMembership[]
+  qrTokens    QRToken[]
+  sessions    CheckInSession[]
+  checkInLogs CheckInLog[]
+}
+
+model MembershipPackage {
+  id             Int      @id @default(autoincrement())
+  name           String
+  type           String   // "monthly" | "visit"
+  durationDays   Int?     // untuk monthly (30, 90, 180, 365)
+  visitCount     Int?     // untuk per-visit
+  price          Float
+  description    String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  memberships MemberMembership[]
+}
+
+model MemberMembership {
+  id               Int       @id @default(autoincrement())
+  memberId         Int
+  packageId        Int
+  startDate        DateTime
+  endDate          DateTime?  // null untuk per-visit
+  remainingVisits  Int?       // null untuk monthly
+  pricePaid        Float
+  discountAmount   Float      @default(0)
+  paymentMethod    String     @default("cash")
+  notes            String?
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+
+  member  Member            @relation(fields: [memberId], references: [id])
+  package MembershipPackage @relation(fields: [packageId], references: [id])
+  qrToken QRToken?
+}
+
+model QRToken {
+  id           Int       @id @default(autoincrement())
+  token        String    @unique
+  memberId     Int
+  membershipId Int       @unique
+  isActive     Boolean   @default(true)
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  member     Member           @relation(fields: [memberId], references: [id])
+  membership MemberMembership @relation(fields: [membershipId], references: [id])
+  sessions   CheckInSession[]
+  checkInLogs CheckInLog[]
+}
+
+model CheckInSession {
+  id         Int       @id @default(autoincrement())
+  memberId   Int
+  tokenId    Int
+  startedAt  DateTime  @default(now())
+  expiresAt  DateTime
+  isActive   Boolean   @default(true)
+
+  member      Member       @relation(fields: [memberId], references: [id])
+  token       QRToken      @relation(fields: [tokenId], references: [id])
+  checkInLogs CheckInLog[]
+}
+
+model CheckInLog {
+  id            Int      @id @default(autoincrement())
+  memberId      Int
+  tokenId       Int
+  sessionId     Int?
+  accessGranted Boolean
+  denialReason  String?
+  scannedAt     DateTime @default(now())
+
+  member  Member          @relation(fields: [memberId], references: [id])
+  token   QRToken         @relation(fields: [tokenId], references: [id])
+  session CheckInSession? @relation(fields: [sessionId], references: [id])
+}
+
+model Product {
+  id        Int      @id @default(autoincrement())
+  name      String
+  category  String   // "drink" | "supplement" | "other"
+  price     Float
+  stock     Int      @default(0)
+  imageUrl  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactionItems TransactionItem[]
+}
+
+model Transaction {
+  id              Int      @id @default(autoincrement())
+  transactionCode String   @unique
+  totalAmount     Float
+  paymentMethod   String   @default("cash")
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  items TransactionItem[]
+}
+
+model TransactionItem {
+  id            Int   @id @default(autoincrement())
+  transactionId Int
+  productId     Int
+  quantity      Int
+  unitPrice     Float
+  subtotal      Float
+
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+  product     Product     @relation(fields: [productId], references: [id])
+}
+
+model Discount {
+  id          Int       @id @default(autoincrement())
+  name        String
+  type        String    // "percentage" | "fixed"
+  value       Float
+  startDate   DateTime?
+  endDate     DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model OperationalHour {
+  id        Int     @id @default(autoincrement())
+  dayOfWeek Int     // 0=Minggu, 1=Senin, ..., 6=Sabtu
+  openTime  String  // "06:00"
+  closeTime String  // "22:00"
+  isClosed  Boolean @default(false)
+}
+
+model AppSetting {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+}
+
+model WalkIn {
+  id            Int      @id @default(autoincrement())
+  name          String
+  phone         String?
+  email         String?
+  amount        Float
+  paymentMethod String   @default("cash")
+  notes         String?
+  createdAt     DateTime @default(now())
+}
